@@ -1,6 +1,6 @@
 # DashAuctionhouse
 
-Standalone fixed-price, player-to-player auction house inspired by survival economy servers. Version 0.1.0 is a development build, not a production-verified release.
+Standalone fixed-price, player-to-player auction house inspired by survival economy servers. Version 0.1.1 is a development build, not a production-verified release.
 
 ## Features
 - 54-slot browsing GUI with pages, categories, sorting, refresh and chat search.
@@ -12,10 +12,14 @@ Standalone fixed-price, player-to-player auction house inspired by survival econ
 - Atomic YAML persistence, main-thread transaction processing, inventory movement cancellation and revalidation.
 
 ## Setup
-1. Use Paper 1.21.11 or a compatible newer Paper version. Java 21 is the compile target; newer servers may require a newer Java runtime.
+1. Target Paper 1.21 through 26.3, with experimental 26.4 alpha API checks. The same distributed JAR is compiled against Paper 1.21 with Java 21. Run 1.21.x servers on Java 21 and 26.x servers on Java 25 (or the runtime required by Paper). Actual server compatibility remains unverified until live tests pass.
 2. Install Vault and a compatible registered economy provider. Geyser/Floodgate are optional for Bedrock.
-3. Build with `mvn clean verify` and install `target/DashAuctionhouse-0.1.0.jar` on a TEST server.
+3. Build with `mvn clean verify` and install `target/DashAuctionhouse-0.1.1.jar` on a TEST server.
 4. Restart. Verify the economy, menus, persistence and custom expiry on Java and Bedrock before deployment.
+
+## Compatibility
+
+The default build uses the oldest supported Paper API to avoid linking to newer-only methods. CI additionally compiles against representative 1.21.x and 26.x APIs, with the 26.4 alpha check allowed to fail. Only the baseline JAR is distributed; these checks are source compatibility checks, not server integration tests. Do not downgrade auction item data across Minecraft versions.
 
 ## Commands
 - `/dashauctionhouse` (aliases `/ah`, `/auctionhouse`): browse.
