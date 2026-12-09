@@ -7,6 +7,9 @@ import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -22,6 +25,7 @@ import static xyz.dashsmp.auction.AuctionStore.Delivery.*;
 public final class DashAuctionhouse extends JavaPlugin implements Listener, CommandExecutor {
     private AuctionStore store;
     private boolean healthy=true;
+    private final Map<UUID,Browse> searches=new ConcurrentHashMap<>();
     private final DecimalFormat money=new DecimalFormat("#,##0.##");
     private static final String PREFIX="§b§lAH §8» §f";
     private enum Sort { NEWEST, CHEAPEST, EXPENSIVE, ENDING }
@@ -89,6 +93,7 @@ public final class DashAuctionhouse extends JavaPlugin implements Listener, Comm
         long earliest=0;
         for(String raw:getConfig().getStringList("item-expiry-keys")){
             NamespacedKey key=NamespacedKey.fromString(raw);if(key==null)continue;
+            if(!meta.getPersistentDataContainer().has(key,PersistentDataType.LONG))continue;
             Long val=meta.getPersistentDataContainer().get(key,PersistentDataType.LONG);
             if(val!=null&&val>0&&(earliest==0||val<earliest))earliest=val;
         }
@@ -175,7 +180,7 @@ public final class DashAuctionhouse extends JavaPlugin implements Listener, Comm
         put(m,45,button(Material.ARROW,"§fPrevious page"),pl->browse(pl,new Browse(b.query(),b.category(),b.sort(),page-1)));
         put(m,46,button(Material.COMPASS,"§bCategories","§7Current: "+b.category()),pl->categories(pl,current));
         put(m,47,button(Material.HOPPER,"§bSort","§7Current: "+b.sort(),"§eClick to cycle"),pl->browse(pl,new Browse(b.query(),b.category(),Sort.values()[(b.sort().ordinal()+1)%Sort.values().length],0)));
-        put(m,48,button(Material.SPYGLASS,"§bSearch","§7Use /dashauctionhouse search <item>","§7Click to see instructions"),pl->{pl.closeInventory();tell(pl,"Search using /dashauctionhouse search <item or seller>. Open /dashauctionhouse to clear search.");});
+        put(m,48,button(Material.SPYGLASS,"§bSearch","§7Click and type in chat","§7Current: "+(b.query().isBlank()?"All":b.query())),pl->{pl.closeInventory();searches.put(pl.getUniqueId(),current);tell(pl,"Type an item or seller name in chat. Type clear or cancel to reset or exit.");getServer().getScheduler().runTaskLater(this,()->{if(searches.remove(pl.getUniqueId(),current)&&pl.isOnline())tell(pl,"Search timed out.");},600L);});
         put(m,49,button(Material.SUNFLOWER,"§aRefresh","§7"+entries.size()+" listings"),pl->browse(pl,current));
         put(m,50,button(Material.CHEST,"§bMy listings","§7Manage your active auctions"),pl->personal(pl,false,0));
         put(m,51,button(Material.ENDER_CHEST,"§bCollection box","§7Collect items and sale proceeds"),pl->personal(pl,true,0));
@@ -301,6 +306,18 @@ public final class DashAuctionhouse extends JavaPlugin implements Listener, Comm
         if(!leftovers.isEmpty())throw new IllegalStateException("Unexpected inventory overflow: "+id);
         e.claim=DONE;save();tell(p,"Item collected.");
     }
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void searchChat(AsyncPlayerChatEvent event){
+        Player p=event.getPlayer();Browse current=searches.remove(p.getUniqueId());
+        if(current==null)return;
+        event.setCancelled(true);
+        String query=event.getMessage().trim();
+        getServer().getScheduler().runTask(this,()->{
+            if(!p.isOnline()||!p.hasPermission("dashauctionhouse.use"))return;
+            guarded(p,()->browse(p,query.equalsIgnoreCase("cancel")?current:new Browse(query.equalsIgnoreCase("clear")?"":query.substring(0,Math.min(100,query.length())),current.category(),current.sort(),0)));
+        });
+    }
+    @EventHandler public void quit(PlayerQuitEvent event){searches.remove(event.getPlayer().getUniqueId());}
     @EventHandler(priority=EventPriority.HIGHEST)
     public void click(InventoryClickEvent event){
         if(!(event.getView().getTopInventory().getHolder() instanceof Menu m))return;
