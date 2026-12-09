@@ -5,4 +5,5 @@ listing-hours: 48
 maximum-listings: 20
 # Additional persistent data keys containing absolute Unix expiry timestamps in milliseconds.
 # Verify the keys used by any custom item plugin before production use.
-item-expiry-keys: []
+item-expiry-keys:
+  - 'dashcore:shard_expiry'
