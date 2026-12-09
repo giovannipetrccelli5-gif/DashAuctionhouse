@@ -1,0 +1,8 @@
+# Prices are for the entire held stack. Suffixes k, m, b and t are supported.
+minimum-price: 1
+maximum-price: 1000000000000
+listing-hours: 48
+maximum-listings: 20
+# Additional persistent data keys containing absolute Unix expiry timestamps in milliseconds.
+# Verify the keys used by any custom item plugin before production use.
+item-expiry-keys: []
