@@ -21,3 +21,37 @@ jobs:
           name: DashAuctionhouse
           path: target/DashAuctionhouse-*.jar
           if-no-files-found: error
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {paper: '1.21.1-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.3-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.4-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.5-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.6-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.7-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.8-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.9-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.10-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '1.21.11-R0.1-SNAPSHOT', java: '21', experimental: false}
+          - {paper: '[26.1.1.build,26.1.2.build)', java: '25', experimental: false}
+          - {paper: '[26.1.2.build,26.2.build)', java: '25', experimental: false}
+          - {paper: '26.2.build.129-stable', java: '25', experimental: false}
+          - {paper: '26.3.build.272-stable', java: '25', experimental: false}
+          - {paper: '26.4.build.53-alpha', java: '25', experimental: true}
+    continue-on-error: ${{ matrix.experimental }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - name: Compile and run unit tests against selected Paper API
+        env:
+          PAPER_API: ${{ matrix.paper }}
+          JAVA_RELEASE: ${{ matrix.java }}
+        run: mvn -B clean verify "-Dpaper.api.version=$PAPER_API" "-Dmaven.compiler.release=$JAVA_RELEASE"
