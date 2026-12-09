@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: dashauctionhouse-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +18,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B clean verify
+      - name: Build with bounded retry
+        run: |
+          for delay in 0 20 60; do
+            sleep "$delay"
+            if mvn -B -U -Dmaven.wagon.http.retryHandler.count=3 clean verify; then exit 0; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: DashAuctionhouse
@@ -25,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - {paper: '1.21.1-R0.1-SNAPSHOT', java: '21', experimental: false}
@@ -42,7 +52,6 @@ jobs:
           - {paper: '26.2.build.129-stable', java: '25', experimental: false}
           - {paper: '26.3.build.272-stable', java: '25', experimental: false}
           - {paper: '26.4.build.53-alpha', java: '25', experimental: true}
-    continue-on-error: ${{ matrix.experimental }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -54,4 +63,44 @@ jobs:
         env:
           PAPER_API: ${{ matrix.paper }}
           JAVA_RELEASE: ${{ matrix.java }}
-        run: mvn -B clean verify "-Dpaper.api.version=$PAPER_API" "-Dmaven.compiler.release=$JAVA_RELEASE"
+        run: |
+          for delay in 0 20 60; do
+            sleep "$delay"
+            if mvn -B -U -Dmaven.wagon.http.retryHandler.count=3 clean verify "-Dpaper.api.version=$PAPER_API" "-Dmaven.compiler.release=$JAVA_RELEASE"; then exit 0; fi
+          done
+          exit 1
+  release:
+    name: Publish universal JAR
+    needs: [build, compatibility]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DashAuctionhouse
+          path: dist
+      - name: Publish release only after all compatibility checks succeed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          jars=(dist/DashAuctionhouse-*.jar)
+          test "${#jars[@]}" -eq 1
+          jar="${jars[0]}"
+          version="${jar##*/DashAuctionhouse-}"
+          version="${version%.jar}"
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            existing_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+            if [ "$existing_sha" != "$GITHUB_SHA" ]; then
+              echo "Release $tag already exists for another commit; bump the plugin version before publishing a new release."
+              exit 1
+            fi
+            gh release upload "$tag" "$jar" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$jar" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DashAuctionhouse $version" --notes "One universal JAR targeting Paper 1.21 through 26.3, with experimental 26.4 alpha API coverage. All configured compile and unit-test checks passed; live server compatibility is not yet verified. Install Vault and an economy provider. Java 21 for 1.21.x, Java 25 for 26.x as required by Paper."
+          fi
