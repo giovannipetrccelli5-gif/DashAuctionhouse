@@ -1,0 +1,19 @@
+name: DashAuctionhouse
+version: 0.1.0
+main: xyz.dashsmp.auction.DashAuctionhouse
+api-version: '1.21.11'
+depend: [Vault]
+softdepend: [DashCore, Geyser-Spigot, floodgate]
+commands:
+  dashauctionhouse:
+    description: Open the auction house
+    aliases: [ah, auctionhouse]
+    usage: /ah [sell <price>|search <query>|mine|claim]
+    permission: dashauctionhouse.use
+permissions:
+  dashauctionhouse.use:
+    default: true
+  dashauctionhouse.sell:
+    default: true
+  dashauctionhouse.admin:
+    default: op
