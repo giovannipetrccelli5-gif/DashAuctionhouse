@@ -1,7 +1,7 @@
 name: DashAuctionhouse
-version: 0.1.0
+version: 0.1.1
 main: xyz.dashsmp.auction.DashAuctionhouse
-api-version: '1.21.11'
+api-version: '1.21'
 depend: [Vault]
 softdepend: [DashCore, Geyser-Spigot, floodgate]
 commands:
