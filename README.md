@@ -1,6 +1,6 @@
 # DashAuctionhouse
 
-Standalone fixed-price, player-to-player auction house inspired by survival economy servers. Version 0.1.1 is a development build, not a production-verified release.
+Standalone fixed-price, player-to-player auction house inspired by survival economy servers. Version 0.1.2 is a development build, not a production-verified release.
 
 ## Features
 - 54-slot browsing GUI with pages, categories, sorting, refresh and chat search.
@@ -12,14 +12,14 @@ Standalone fixed-price, player-to-player auction house inspired by survival econ
 - Atomic YAML persistence, main-thread transaction processing, inventory movement cancellation and revalidation.
 
 ## Setup
-1. Target Paper 1.21 through 26.3, with experimental 26.4 alpha API checks. The same distributed JAR is compiled against Paper 1.21 with Java 21. Run 1.21.x servers on Java 21 and 26.x servers on Java 25 (or the runtime required by Paper). Actual server compatibility remains unverified until live tests pass.
+1. Target Paper 1.21 through 26.3, with experimental 26.4 alpha API checks. Download the JAR matching your exact Paper version from GitHub Releases. Run 1.21.x servers on Java 21 and 26.x servers on Java 25 (or the runtime required by Paper). Actual server compatibility remains unverified until live tests pass.
 2. Install Vault and a compatible registered economy provider. Geyser/Floodgate are optional for Bedrock.
-3. Build with `mvn clean verify` and install `target/DashAuctionhouse-0.1.1.jar` on a TEST server.
+3. Build with `mvn clean verify` and install `target/DashAuctionhouse-0.1.2.jar` on a TEST server.
 4. Restart. Verify the economy, menus, persistence and custom expiry on Java and Bedrock before deployment.
 
 ## Compatibility
 
-The default build uses the oldest supported Paper API to avoid linking to newer-only methods. CI additionally compiles against representative 1.21.x and 26.x APIs, with the 26.4 alpha check allowed to fail. Only the baseline JAR is distributed; these checks are source compatibility checks, not server integration tests. Do not downgrade auction item data across Minecraft versions.
+Each supported Paper version is compiled and tested separately and gets its own named release JAR. Paper does not publish versions 1.21.2 or 26.1 (only 26.1.1 and 26.1.2), so these are not separate targets. The 26.4 build uses an experimental alpha API. All matrix jobs must pass before publication. These checks are source compatibility checks, not server integration tests. Do not downgrade auction item data across Minecraft versions.
 
 ## Commands
 - `/dashauctionhouse` (aliases `/ah`, `/auctionhouse`): browse.
